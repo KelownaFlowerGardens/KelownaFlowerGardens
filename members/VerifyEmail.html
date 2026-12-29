@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Email Verification | Kelowna Flower Gardens</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px 16px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, sans-serif;
+      background: #fff8f8;
+      color: #333;
+    }
+
+    .verification-card {
+      width: 100%;
+      max-width: 520px;
+      padding: 40px 30px;
+      text-align: center;
+      background: #fff;
+      border: 1px solid #f3dada;
+      border-radius: 14px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+    }
+
+    h1 {
+      color: #F68686;
+      margin-bottom: 18px;
+    }
+
+    p {
+      line-height: 1.7;
+      color: #555;
+    }
+
+    .button {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 13px 28px;
+      background: #F68686;
+      color: white;
+      text-decoration: none;
+      border-radius: 7px;
+      font-weight: bold;
+    }
+
+    .button:hover {
+      background: #e56f6f;
+    }
+
+    #status {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="verification-card">
+    <h1>Kelowna Flower Gardens</h1>
+
+    <h2>Email Verification</h2>
+
+    <p id="status">
+      Checking your email confirmation...
+    </p>
+
+    <a
+      class="button"
+      id="loginButton"
+      href="/members/Login.html"
+      hidden
+    >
+      Continue to Login
+    </a>
+  </main>
+
+  <script type="module">
+    import { supabase } from '../js/supabase.js';
+
+    const status = document.getElementById('status');
+    const loginButton = document.getElementById('loginButton');
+
+    async function checkVerification() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) {
+        status.textContent =
+          'We could not confirm your session. Please try logging in or request another confirmation email.';
+        loginButton.hidden = false;
+        return;
+      }
+
+      if (data.session) {
+        status.textContent =
+          'Your email has been confirmed successfully. Welcome to Kelowna Flower Gardens!';
+      } else {
+        status.textContent =
+          'If you have just clicked your confirmation link, your email may already be verified. Please continue to login. If you cannot log in, request another confirmation email.';
+      }
+
+      loginButton.hidden = false;
+    }
+
+    checkVerification();
+  </script>
+
+</body>
+</html>
