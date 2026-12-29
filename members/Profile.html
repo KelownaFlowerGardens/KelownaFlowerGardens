@@ -212,104 +212,78 @@
 
     let currentUser;
 
-    async function loadProfile() {
-      const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
+  
+async function loadProfile() {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
 
-      if (sessionError || !sessionData.session) {
-        window.location.replace('/members/Login.html');
-        return;
-      }
+  if (sessionError || !sessionData.session) {
+    window.location.replace('/members/Login.html');
+    return;
+  }
 
-      currentUser = sessionData.session.user;
+  currentUser = sessionData.session.user;
 
-      document.getElementById('email').value =
-        currentUser.email || '';
+  document.getElementById('email').value =
+    currentUser.email || '';
 
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('full_name, display_name, phone, bio, gardening_interests')
-        .eq('id', currentUser.id)
-        .maybeSingle();
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('full_name, display_name, phone, bio, gardening_interests')
+    .eq('id', currentUser.id)
+    .maybeSingle();
 
-      if (error) {
-        message.textContent =
-          'We could not load your profile. Please try again.';
-        message.style.color = '#b42318';
-        return;
-      }
+  if (error) {
+    message.textContent =
+      'We could not load your profile. Please try again.';
+    message.style.color = '#b42318';
+    return;
+  }
 
-      document.getElementById('fullName').value =
-        profile?.full_name || currentUser.user_metadata?.full_name || '';
+  document.getElementById('fullName').value =
+    profile?.full_name || currentUser.user_metadata?.full_name || '';
 
-      document.getElementById('displayName').value =
-        profile?.display_name || '';
+  document.getElementById('displayName').value =
+    profile?.display_name || '';
 
-      document.getElementById('phone').value =
-        profile?.phone || '';
+  document.getElementById('phone').value =
+    profile?.phone || '';
 
-      document.getElementById('interests').value =
-        profile?.gardening_interests || '';
+  document.getElementById('interests').value =
+    profile?.gardening_interests || '';
 
-      document.getElementById('bio').value =
-        profile?.bio || '';
-    }
+  document.getElementById('bio').value =
+    profile?.bio || '';
 
-    profileForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
+  // LOAD MEMBERSHIP INFORMATION
 
-      if (!currentUser) return;
+  const { data: membership, error: membershipError } =
+    await supabase
+      .from('memberships')
+      .select('membership_number, status')
+      .eq('user_id', currentUser.id)
+      .limit(1)
+      .maybeSingle();
 
-      saveButton.disabled = true;
-      saveButton.textContent = 'Saving...';
-      message.textContent = '';
+  if (membershipError) {
+    document.getElementById('membershipStatus').textContent =
+      'Unable to load membership status';
 
-      const updates = {
-        id: currentUser.id,
-        full_name: document.getElementById('fullName').value.trim(),
-        display_name: document.getElementById('displayName').value.trim(),
-        phone: document.getElementById('phone').value.trim(),
-        gardening_interests: document.getElementById('interests').value.trim(),
-        bio: document.getElementById('bio').value.trim(),
-        updated_at: new Date().toISOString()
-      };
+  } else if (membership) {
+    document.getElementById('membershipNumber').textContent =
+      membership.membership_number || 'Not assigned';
 
-      const { error } = await supabase
-  .from('profiles')
-  .update(updates)
-  .eq('id', currentUser.id);
-      
+    document.getElementById('membershipStatus').textContent =
+      membership.status || 'Pending';
 
-      if (error) {
-        message.textContent =
-          'Your profile could not be saved. Please try again.';
-        message.style.color = '#b42318';
-      } else {
-        message.textContent = 'Your profile has been updated successfully.';
-        message.style.color = '#287a45';
-      }
+  } else {
+    document.getElementById('membershipStatus').textContent =
+      'No membership record yet';
+  }
+}
 
-      saveButton.disabled = false;
-      saveButton.textContent = 'Save Profile';
-    });
-
-    signOutButton.addEventListener('click', async () => {
-      signOutButton.disabled = true;
-
-      const { error } = await supabase.auth.signOut();
-
-      if (error) {
-        message.textContent = 'Unable to sign out. Please try again.';
-        message.style.color = '#b42318';
-        signOutButton.disabled = false;
-        return;
-      }
-
-      window.location.replace('/members/Login.html');
-    });
-
-    loadProfile();
-  </script>
+loadProfile();
+</script>
 
 </body>
 </html>
