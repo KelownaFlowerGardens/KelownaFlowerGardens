@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirm Membership Payment | Kelowna Flower Gardens</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff8f8;
+      color: #333;
+      margin: 0;
+      padding: 40px 20px;
+    }
+
+    .payment-container {
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 35px;
+      background: white;
+      border: 1px solid #f3dada;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+
+    h1 {
+      color: #F68686;
+    }
+
+    #paymentMessage {
+      line-height: 1.7;
+      margin: 25px 0;
+    }
+
+    a {
+      display: inline-block;
+      background: #F68686;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 7px;
+      text-decoration: none;
+      margin-top: 15px;
+    }
+
+    a:hover {
+      background: #e46f6f;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="payment-container">
+    <h1>Confirming Your Membership</h1>
+
+    <p id="paymentMessage">
+      Please wait while we verify your PayPal payment.
+    </p>
+
+    <a id="profileLink" href="Profile.html" hidden>
+      Go to My Membership Profile
+    </a>
+  </main>
+
+  <script type="module">
+    import { supabase } from '../js/supabase.js';
+
+    const message = document.getElementById('paymentMessage');
+    const profileLink = document.getElementById('profileLink');
+
+    async function confirmPayment() {
+      try {
+        const { data: sessionData, error: sessionError } =
+          await supabase.auth.getSession();
+
+        if (sessionError || !sessionData.session) {
+          message.textContent =
+            'Please log in to confirm your membership payment.';
+
+          profileLink.href = 'Login.html';
+          profileLink.textContent = 'Go to Login';
+          profileLink.hidden = false;
+          return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const orderID = params.get('token');
+
+        if (!orderID) {
+          throw new Error('The PayPal order reference is missing.');
+        }
+
+        const { data, error } = await supabase.functions.invoke(
+          'capture-paypal-order',
+          {
+            body: { orderID }
+          }
+        );
+
+        if (error) {
+          throw error;
+        }
+
+        if (!data || !data.success) {
+          throw new Error(
+            data?.error || 'Payment confirmation was unsuccessful.'
+          );
+        }
+
+        message.textContent =
+          'Thank you! Your $56 annual membership payment has been confirmed and your membership is now active.';
+
+        profileLink.hidden = false;
+
+      } catch (error) {
+        console.error('Payment confirmation error:', error);
+
+        message.textContent =
+          error.message ||
+          'We could not confirm your payment. Please contact Kelowna Flower Gardens before attempting another payment.';
+
+        profileLink.hidden = false;
+      }
+    }
+
+    confirmPayment();
+  </script>
+
+</body>
+</html>
