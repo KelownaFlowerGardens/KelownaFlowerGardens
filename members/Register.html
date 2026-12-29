@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Member Registration | Kelowna Flower Gardens</title>
+
+<meta name="description"
+content="Register for Kelowna Flower Gardens membership.">
+
+<style>
+:root {
+  --pink: #F68686;
+  --light: #FDD7D7;
+  --text: #333;
+  --muted: #666;
+  --white: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: var(--text);
+  background: linear-gradient(180deg, #FDD7D7, #fff);
+  min-height: 100vh;
+}
+
+header {
+  text-align: center;
+  padding: 25px 15px;
+}
+
+header h1 {
+  color: var(--pink);
+  margin-bottom: 8px;
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+nav a {
+  text-decoration: none;
+  background: white;
+  color: var(--pink);
+  padding: 9px 16px;
+  border-radius: 20px;
+  font-weight: bold;
+}
+
+nav a:hover {
+  background: var(--pink);
+  color: white;
+}
+
+.registration-container {
+  max-width: 560px;
+  margin: 35px auto;
+  padding: 35px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 5px 25px rgba(0,0,0,.08);
+}
+
+.registration-container h2 {
+  color: var(--pink);
+  text-align: center;
+  margin-top: 0;
+}
+
+.intro {
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+label {
+  display: block;
+  margin: 17px 0 7px;
+  font-weight: bold;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+input:focus {
+  outline: 2px solid var(--pink);
+  border-color: var(--pink);
+}
+
+.register-btn {
+  width: 100%;
+  margin-top: 25px;
+  padding: 14px;
+  border: none;
+  border-radius: 25px;
+  background: var(--pink);
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.register-btn:hover {
+  background: #e36f6f;
+}
+
+.register-btn:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+#message {
+  margin-top: 20px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.login-link {
+  text-align: center;
+  margin-top: 25px;
+}
+
+.login-link a {
+  color: var(--pink);
+  font-weight: bold;
+}
+
+footer {
+  text-align: center;
+  padding: 30px;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .registration-container {
+    margin: 20px 15px;
+    padding: 25px 20px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Kelowna Flower Gardens</h1>
+  <p>Membership Registration</p>
+
+  <nav>
+    <a href="/Home">Main</a>
+    <a href="/GardenDesign">Garden Design</a>
+    <a href="/Roses">Roses</a>
+    <a href="/Calendar">Calendar</a>
+    <a href="/Members">Members</a>
+  </nav>
+</header>
+
+<main class="registration-container">
+
+  <h2>Create Your Member Account</h2>
+
+  <p class="intro">
+    Welcome to Kelowna Flower Gardens.
+    Create your personal account to begin your
+    membership registration.
+  </p>
+
+  <form id="registrationForm">
+
+    <label for="fullName">Full Name</label>
+    <input
+      type="text"
+      id="fullName"
+      autocomplete="name"
+      required
+    >
+
+    <label for="email">Email Address</label>
+    <input
+      type="email"
+      id="email"
+      autocomplete="email"
+      required
+    >
+
+    <label for="password">Create Password</label>
+    <input
+      type="password"
+      id="password"
+      minlength="12"
+      autocomplete="new-password"
+      required
+    >
+
+    <label for="confirmPassword">Confirm Password</label>
+    <input
+      type="password"
+      id="confirmPassword"
+      minlength="12"
+      autocomplete="new-password"
+      required
+    >
+
+    <button
+      type="submit"
+      class="register-btn"
+      id="registerButton"
+    >
+      Create My Account
+    </button>
+
+  </form>
+
+  <div id="message" role="status" aria-live="polite"></div>
+
+  <div class="login-link">
+    Already registered?
+    <a href="/members/Login.html">Member Login</a>
+  </div>
+
+</main>
+
+<footer>
+  © Kelowna Flower Gardens
+</footer>
+
+<script type="module">
+
+import { supabase } from '../js/supabase.js';
+
+const form = document.getElementById('registrationForm');
+const message = document.getElementById('message');
+const button = document.getElementById('registerButton');
+
+form.addEventListener('submit', async function(event) {
+
+  event.preventDefault();
+
+  message.textContent = '';
+
+  const fullName =
+    document.getElementById('fullName').value.trim();
+
+  const email =
+    document.getElementById('email').value.trim();
+
+  const password =
+    document.getElementById('password').value;
+
+  const confirmPassword =
+    document.getElementById('confirmPassword').value;
+
+  if (password !== confirmPassword) {
+    message.textContent = 'Your passwords do not match.';
+    message.style.color = '#b42318';
+    return;
+  }
+
+  if (password.length < 12) {
+    message.textContent =
+      'Your password must contain at least 12 characters.';
+    message.style.color = '#b42318';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Creating Account...';
+
+  try {
+
+    const { error } = await supabase.auth.signUp({
+
+      email: email,
+
+      password: password,
+
+      options: {
+        data: {
+          full_name: fullName
+        },
+
+        emailRedirectTo:
+          'https://www.kelownaflowergardens.com/members/VerifyEmail.html'
+      }
+
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    form.reset();
+
+    message.style.color = '#267a45';
+
+    message.textContent =
+      'Your registration has been submitted! ' +
+      'Please check your email and follow the verification link ' +
+      'to confirm your account.';
+
+  } catch (error) {
+
+    message.style.color = '#b42318';
+
+    message.textContent =
+      error.message || 'Registration could not be completed.';
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = 'Create My Account';
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
