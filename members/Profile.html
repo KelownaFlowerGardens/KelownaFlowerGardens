@@ -154,7 +154,7 @@
       <label for="bio">About Me</label>
       <textarea
         id="bio"
-        placeholder="Share a little about yourself..."
+        placeholder="Share about yourself..."
         maxlength="2000"
       ></textarea>
 
@@ -245,8 +245,10 @@
       };
 
       const { error } = await supabase
-        .from('profiles')
-        .upsert(updates, { onConflict: 'id' });
+  .from('profiles')
+  .update(updates)
+  .eq('id', currentUser.id);
+      
 
       if (error) {
         message.textContent =
