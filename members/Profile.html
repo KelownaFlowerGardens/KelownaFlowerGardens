@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Member Profile | Kelowna Flower Gardens</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px 16px;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #fff8f8;
+      color: #333;
+    }
+
+    .profile-card {
+      width: 100%;
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 35px;
+      background: #fff;
+      border: 1px solid #f3dada;
+      border-radius: 14px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+    }
+
+    h1, h2 {
+      color: #F68686;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .intro {
+      text-align: center;
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    label {
+      display: block;
+      margin: 18px 0 7px;
+      font-weight: bold;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid #F68686;
+      border-color: #F68686;
+    }
+
+    input[readonly] {
+      background: #f7f7f7;
+      color: #666;
+    }
+
+    .button {
+      display: inline-block;
+      margin-top: 22px;
+      padding: 13px 25px;
+      border: none;
+      border-radius: 7px;
+      background: #F68686;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .button:hover {
+      background: #e56f6f;
+    }
+
+    .signout {
+      background: #555;
+      margin-left: 10px;
+    }
+
+    #message {
+      margin-top: 18px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 500px) {
+      .profile-card {
+        padding: 25px 18px;
+      }
+
+      .signout {
+        margin-left: 0;
+      }
+
+      .button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="profile-card">
+
+    <h1>Member Profile</h1>
+
+    <p class="intro">
+      Welcome to your Kelowna Flower Gardens membership account.
+      You can view and update your personal profile information below.
+    </p>
+
+    <form id="profileForm">
+
+      <label for="fullName">Full Name</label>
+      <input type="text" id="fullName" required maxlength="100">
+
+      <label for="displayName">Display Name</label>
+      <input type="text" id="displayName" maxlength="60">
+
+      <label for="email">Email Address</label>
+      <input type="email" id="email" readonly>
+
+      <label for="phone">Phone Number</label>
+      <input type="tel" id="phone" maxlength="30">
+
+      <label for="interests">Gardening Interests</label>
+      <textarea
+        id="interests"
+        placeholder="Tell us about your gardening interests..."
+        maxlength="1000"
+      ></textarea>
+
+      <label for="bio">About Me</label>
+      <textarea
+        id="bio"
+        placeholder="Share a little about yourself..."
+        maxlength="2000"
+      ></textarea>
+
+      <button type="submit" class="button" id="saveButton">
+        Save Profile
+      </button>
+
+      <button type="button" class="button signout" id="signOutButton">
+        Sign Out
+      </button>
+
+    </form>
+
+    <p id="message" role="status"></p>
+
+  </main>
+
+  <script type="module">
+    import { supabase } from '../js/supabase.js';
+
+    const profileForm = document.getElementById('profileForm');
+    const message = document.getElementById('message');
+    const saveButton = document.getElementById('saveButton');
+    const signOutButton = document.getElementById('signOutButton');
+
+    let currentUser;
+
+    async function loadProfile() {
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError || !sessionData.session) {
+        window.location.replace('/members/Login.html');
+        return;
+      }
+
+      currentUser = sessionData.session.user;
+
+      document.getElementById('email').value =
+        currentUser.email || '';
+
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('full_name, display_name, phone, bio, gardening_interests')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+      if (error) {
+        message.textContent =
+          'We could not load your profile. Please try again.';
+        message.style.color = '#b42318';
+        return;
+      }
+
+      document.getElementById('fullName').value =
+        profile?.full_name || currentUser.user_metadata?.full_name || '';
+
+      document.getElementById('displayName').value =
+        profile?.display_name || '';
+
+      document.getElementById('phone').value =
+        profile?.phone || '';
+
+      document.getElementById('interests').value =
+        profile?.gardening_interests || '';
+
+      document.getElementById('bio').value =
+        profile?.bio || '';
+    }
+
+    profileForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      if (!currentUser) return;
+
+      saveButton.disabled = true;
+      saveButton.textContent = 'Saving...';
+      message.textContent = '';
+
+      const updates = {
+        id: currentUser.id,
+        full_name: document.getElementById('fullName').value.trim(),
+        display_name: document.getElementById('displayName').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        gardening_interests: document.getElementById('interests').value.trim(),
+        bio: document.getElementById('bio').value.trim(),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('profiles')
+        .upsert(updates, { onConflict: 'id' });
+
+      if (error) {
+        message.textContent =
+          'Your profile could not be saved. Please try again.';
+        message.style.color = '#b42318';
+      } else {
+        message.textContent = 'Your profile has been updated successfully.';
+        message.style.color = '#287a45';
+      }
+
+      saveButton.disabled = false;
+      saveButton.textContent = 'Save Profile';
+    });
+
+    signOutButton.addEventListener('click', async () => {
+      signOutButton.disabled = true;
+
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        message.textContent = 'Unable to sign out. Please try again.';
+        message.style.color = '#b42318';
+        signOutButton.disabled = false;
+        return;
+      }
+
+      window.location.replace('/members/Login.html');
+    });
+
+    loadProfile();
+  </script>
+
+</body>
+</html>
