@@ -353,6 +353,72 @@ payButton.addEventListener('click', async () => {
   }
 });
 
+// SAVE PROFILE
+profileForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  if (!currentUser) {
+    message.textContent = 'Please sign in again.';
+    message.style.color = '#b42318';
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving...';
+
+  const updates = {
+    full_name: document.getElementById('fullName').value.trim(),
+    display_name: document.getElementById('displayName').value.trim(),
+    phone: document.getElementById('phone').value.trim(),
+    gardening_interests: document.getElementById('interests').value.trim(),
+    bio: document.getElementById('bio').value.trim(),
+    updated_at: new Date().toISOString()
+  };
+
+  try {
+    const { error } = await supabase
+      .from('profiles')
+      .update(updates)
+      .eq('id', currentUser.id);
+
+    if (error) {
+      throw error;
+    }
+
+    message.textContent = 'Your profile has been saved successfully.';
+    message.style.color = '#247a3b';
+
+  } catch (error) {
+    console.error('Profile save error:', error);
+    message.textContent = 'Unable to save your profile. Please try again.';
+    message.style.color = '#b42318';
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = 'Save Profile';
+  }
+});
+
+
+// SIGN OUT
+signOutButton.addEventListener('click', async () => {
+  signOutButton.disabled = true;
+  signOutButton.textContent = 'Signing Out...';
+
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    message.textContent = 'Unable to sign out. Please try again.';
+    message.style.color = '#b42318';
+
+    signOutButton.disabled = false;
+    signOutButton.textContent = 'Sign Out';
+    return;
+  }
+
+  window.location.replace('/members/Login.html');
+});
+
 loadProfile();
 </script>
 
