@@ -7,7 +7,7 @@ import { createClient } from
 // SUPABASE CONNECTION
 // ======================================
 
-const SUPABASE_URL = 'https://omblnrxzooszusuwrysa.supabase.co/rest/v1/';
+const SUPABASE_URL = 'https://omblnrxzooszusuwrysa.supabase.co';
 
 const SUPABASE_PUBLISHABLE_KEY = 
   'sb_publishable_JJyYUcn9Kf7lytp3QaL10g_2bRlgkqf';
