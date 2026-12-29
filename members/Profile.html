@@ -116,6 +116,21 @@
         width: 100%;
       }
     }
+    .membership-status {
+  margin: 25px 0;
+  padding: 20px;
+  background: #fff8f8;
+  border: 1px solid #f3dada;
+  border-radius: 10px;
+}
+
+.membership-status h2 {
+  margin-top: 0;
+}
+
+.membership-status p {
+  line-height: 1.6;
+}
   </style>
 </head>
 
@@ -129,6 +144,21 @@
       Welcome to your Kelowna Flower Gardens membership account.
       You can view and update your personal profile information below.
     </p>
+    
+<section class="membership-status">
+  <h2>My Membership</h2>
+
+  <p>
+    Membership Number:
+    <strong id="membershipNumber">Not yet assigned</strong>
+  </p>
+
+  <p>
+    Membership Status:
+    <strong id="membershipStatus">Checking...</strong>
+  </p>
+</section>
+
 
     <form id="profileForm">
 
