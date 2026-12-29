@@ -295,7 +295,10 @@ async function loadProfile() {
 
     document.getElementById('membershipStatus').textContent =
       membership.status || 'Pending';
-
+    
+if (membership.status === 'active') {
+  document.getElementById('paymentSection').style.display = 'none';
+}
   } else {
     document.getElementById('membershipStatus').textContent =
       'No membership record yet';
