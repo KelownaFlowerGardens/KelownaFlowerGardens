@@ -370,7 +370,10 @@ profileForm.addEventListener('submit', async (event) => {
     full_name: document.getElementById('fullName').value.trim(),
     display_name: document.getElementById('displayName').value.trim(),
     phone: document.getElementById('phone').value.trim(),
-    gardening_interests: document.getElementById('interests').value.trim(),
+gardening_interests: document.getElementById('interests').value
+  .split(',')
+  .map(item => item.trim())
+  .filter(Boolean),
     bio: document.getElementById('bio').value.trim(),
     updated_at: new Date().toISOString()
   };
