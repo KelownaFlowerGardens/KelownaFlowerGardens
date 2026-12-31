@@ -653,7 +653,7 @@ async function loadUpcomingEvents() {
       }
 
       const user = sessionData.session.user;
-
+currentUser = user;
       accountEmail.textContent = user.email || '';
 
       const { data: profile, error: profileError } = await supabase
