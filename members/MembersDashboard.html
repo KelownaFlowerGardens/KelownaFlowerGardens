@@ -718,13 +718,19 @@ currentUser = user;
       membershipStatus.textContent = isActive ? 'Active' : 'Expired';
       membershipStatus.className =
         isActive ? 'status-active' : 'status-expired';
-    }
-    if (isActive) {
+      if (isActive) {
   await loadUpcomingEvents();
-} else {
-  eventsMessage.textContent =
-    'An active membership is required to view member events.';
-}
+}       membershipStatus.textContent = isActive ? 'Active' : 'Expired';
+      membershipStatus.className =
+        isActive ? 'status-active' : 'status-expired';
+
+      if (isActive) {
+        await loadUpcomingEvents();
+      } else {
+        eventsMessage.textContent =
+          'An active membership is required to view member events.';
+      }
+    }
 
     document.getElementById('signOutButton')
       .addEventListener('click', async () => {
