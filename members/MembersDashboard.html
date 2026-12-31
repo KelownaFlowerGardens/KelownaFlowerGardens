@@ -318,7 +318,7 @@
     <div class="dashboard-grid">
 
       <section class="dashboard-card">
-        <h3>My Membership</h3>
+        <h3>Membership</h3>
 
         <div class="membership-number" id="membershipNumber">
           Loading...
@@ -366,17 +366,21 @@
         </ul>
       </section>
 
-      <section class="dashboard-card">
-        <h3>Upcoming Events</h3>
-        <p class="message">
-          Member events and RSVP opportunities will appear here.
-        </p>
-        <div class="dashboard-actions">
-          <a href="/MemberCalendar.html" class="action-button">
-            View Events Calendar
-          </a>
-        </div>
-      </section>
+   <section class="dashboard-card" id="eventsCard">
+  <h3>Upcoming Member Events</h3>
+
+  <p class="message" id="eventsMessage">
+    Loading upcoming member events...
+  </p>
+
+  <div id="eventsList"></div>
+
+  <div class="dashboard-actions">
+    <a href="/MemberCalendar.html" class="action-button">
+      View Events Calendar
+    </a>
+  </div>
+</section>
 
       <section class="dashboard-card">
         <h3>Explore the Gardens</h3>
