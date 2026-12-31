@@ -1,0 +1,632 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Member Profile | Kelowna Flower Gardens</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px 16px;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #fff8f8;
+      color: #333;
+    }
+
+    .profile-card {
+      width: 100%;
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 35px;
+      background: #fff;
+      border: 1px solid #f3dada;
+      border-radius: 14px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+    }
+
+    h1, h2 {
+      color: #F68686;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .intro {
+      text-align: center;
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    label {
+      display: block;
+      margin: 18px 0 7px;
+      font-weight: bold;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid #F68686;
+      border-color: #F68686;
+    }
+
+    input[readonly] {
+      background: #f7f7f7;
+      color: #666;
+    }
+
+    .button {
+      display: inline-block;
+      margin-top: 22px;
+      padding: 13px 25px;
+      border: none;
+      border-radius: 7px;
+      background: #F68686;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .button:hover {
+      background: #e56f6f;
+    }
+
+    .button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .signout {
+      background: #555;
+      margin-left: 10px;
+    }
+
+    #message {
+      margin-top: 18px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 500px) {
+      .profile-card {
+        padding: 25px 18px;
+      }
+
+      .signout {
+        margin-left: 0;
+      }
+
+      .button {
+        width: 100%;
+      }
+    }
+
+    .membership-status {
+      margin: 25px 0;
+      padding: 20px;
+      background: #fff8f8;
+      border: 1px solid #f3dada;
+      border-radius: 10px;
+    }
+
+    .membership-status h2 {
+      margin-top: 0;
+    }
+
+    .membership-status p {
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="profile-card">
+
+    <h1>Member Profile</h1>
+
+    <p class="intro">
+      Welcome to your Kelowna Flower Gardens membership account.
+      You can view and update your personal profile information below.
+    </p>
+
+    <section class="membership-status">
+
+      <h2>Membership</h2>
+
+      <p>
+        Membership Number:
+        <strong id="membershipNumber">Not yet assigned</strong>
+      </p>
+
+      <p>
+        Membership Status:
+        <strong id="membershipStatus">Checking...</strong>
+      </p>
+
+      <p id="membershipExpiry" hidden>
+        Membership Expires:
+        <strong id="expiryDate"></strong>
+      </p>
+
+      <div id="paymentSection" hidden>
+
+        <p>
+          Annual Membership: <strong>$56.00 CAD</strong>
+        </p>
+
+        <p id="paymentDescription">
+          Complete your annual membership payment securely through PayPal.
+        </p>
+
+        <button
+          type="button"
+          class="button"
+          id="payButton"
+        >
+          Pay Annual Membership – $56
+        </button>
+
+        <p id="paymentMessage" role="status"></p>
+
+      </div>
+
+    </section>
+
+    <form id="profileForm">
+
+      <label for="fullName">Full Name</label>
+      <input type="text" id="fullName" required maxlength="100">
+
+      <label for="displayName">Display Name</label>
+      <input type="text" id="displayName" maxlength="60">
+
+      <label for="email">Email Address</label>
+      <input type="email" id="email" readonly>
+
+      <label for="phone">Phone Number</label>
+      <input type="tel" id="phone" maxlength="30">
+
+      <label for="interests">Gardening Interests</label>
+      <textarea
+        id="interests"
+        placeholder="Tell us about your gardening interests..."
+        maxlength="1000"
+      ></textarea>
+
+      <label for="bio">About Me</label>
+      <textarea
+        id="bio"
+        placeholder="Share about yourself..."
+        maxlength="2000"
+      ></textarea>
+
+      <button type="submit" class="button" id="saveButton">
+        Save Profile
+      </button>
+
+      <button type="button" class="button signout" id="signOutButton">
+        Sign Out
+      </button>
+
+    </form>
+
+    <p id="message" role="status"></p>
+
+  </main>
+
+  <script type="module">
+
+    import { supabase } from '../js/supabase.js';
+
+    const profileForm = document.getElementById('profileForm');
+    const message = document.getElementById('message');
+    const saveButton = document.getElementById('saveButton');
+    const signOutButton = document.getElementById('signOutButton');
+
+    const membershipNumber =
+      document.getElementById('membershipNumber');
+
+    const membershipStatus =
+      document.getElementById('membershipStatus');
+
+    const membershipExpiry =
+      document.getElementById('membershipExpiry');
+
+    const expiryDate =
+      document.getElementById('expiryDate');
+
+    const paymentSection =
+      document.getElementById('paymentSection');
+
+    const paymentDescription =
+      document.getElementById('paymentDescription');
+
+    const payButton =
+      document.getElementById('payButton');
+
+    const paymentMessage =
+      document.getElementById('paymentMessage');
+
+    let currentUser;
+
+    let paymentButtonText = 'Pay Annual Membership – $56';
+
+
+    // LOAD PROFILE AND MEMBERSHIP
+
+    async function loadProfile() {
+
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError || !sessionData.session) {
+        window.location.replace('/members/Login.html');
+        return;
+      }
+
+      currentUser = sessionData.session.user;
+
+      document.getElementById('email').value =
+        currentUser.email || '';
+
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select(
+          'full_name, display_name, phone, bio, gardening_interests'
+        )
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+      if (error) {
+        message.textContent =
+          'We could not load your profile. Please try again.';
+
+        message.style.color = '#b42318';
+        return;
+      }
+
+      document.getElementById('fullName').value =
+        profile?.full_name ||
+        currentUser.user_metadata?.full_name || '';
+
+      document.getElementById('displayName').value =
+        profile?.display_name || '';
+
+      document.getElementById('phone').value =
+        profile?.phone || '';
+
+      document.getElementById('interests').value =
+        Array.isArray(profile?.gardening_interests)
+          ? profile.gardening_interests.join(', ')
+          : profile?.gardening_interests || '';
+
+      document.getElementById('bio').value =
+        profile?.bio || '';
+
+
+      // LOAD THE LATEST MEMBERSHIP RECORD
+
+      const { data: membership, error: membershipError } =
+        await supabase
+          .from('memberships')
+          .select('membership_number, status, expiry_date')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+      if (membershipError) {
+
+        membershipStatus.textContent =
+          'Unable to load membership status';
+
+        console.error('Membership loading error:', membershipError);
+        return;
+      }
+
+      if (!membership) {
+
+        membershipStatus.textContent =
+          'No membership record yet';
+
+        membershipNumber.textContent =
+          'Not yet assigned';
+
+        paymentSection.hidden = false;
+
+        paymentDescription.textContent =
+          'Complete your annual membership payment securely through PayPal.';
+
+        paymentButtonText =
+          'Pay Annual Membership – $56';
+
+        payButton.textContent = paymentButtonText;
+
+        return;
+      }
+
+
+      // DISPLAY PERMANENT MEMBERSHIP NUMBER
+
+      membershipNumber.textContent =
+        membership.membership_number ?? 'Not assigned';
+
+
+      // CHECK MEMBERSHIP EXPIRY
+
+      let isActive = membership.status === 'active';
+      let isExpired = false;
+
+      if (membership.expiry_date) {
+
+        const [year, month, day] =
+          membership.expiry_date.split('-').map(Number);
+
+        const expiry = new Date(year, month - 1, day);
+
+        const today = new Date();
+
+        today.setHours(0, 0, 0, 0);
+
+        expiry.setHours(0, 0, 0, 0);
+
+        expiryDate.textContent =
+          expiry.toLocaleDateString('en-CA', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          });
+
+        membershipExpiry.hidden = false;
+
+        if (expiry < today) {
+          isExpired = true;
+          isActive = false;
+        }
+
+      } else {
+
+        membershipExpiry.hidden = true;
+      }
+
+
+      // DISPLAY MEMBERSHIP STATUS AND RENEWAL OPTIONS
+
+      if (isActive) {
+
+        membershipStatus.textContent = 'Active';
+
+        paymentSection.hidden = false;
+
+        paymentDescription.textContent =
+          'Your membership is active. You can renew early at any time. Your additional membership year will be added to your existing expiry date.';
+
+        paymentButtonText =
+          'Renew Membership – $56';
+
+      } else if (isExpired) {
+
+        membershipStatus.textContent = 'Expired';
+
+        paymentSection.hidden = false;
+
+        paymentDescription.textContent =
+          'Your membership has expired. Renew today to receive another year of membership.';
+
+        paymentButtonText =
+          'Renew Membership – $56';
+
+      } else {
+
+        membershipStatus.textContent =
+          membership.status || 'Pending';
+
+        paymentSection.hidden = false;
+
+        paymentDescription.textContent =
+          'Complete your annual membership payment securely through PayPal.';
+
+        paymentButtonText =
+          'Pay Annual Membership – $56';
+      }
+
+      payButton.textContent = paymentButtonText;
+
+    }
+
+
+    // PAY OR RENEW MEMBERSHIP
+
+    payButton.addEventListener('click', async () => {
+
+      payButton.disabled = true;
+
+      payButton.textContent =
+        'Connecting to PayPal...';
+
+      paymentMessage.textContent = '';
+
+      try {
+
+        const { data: sessionData, error: sessionError } =
+          await supabase.auth.getSession();
+
+        if (sessionError || !sessionData.session) {
+
+          window.location.replace('/members/Login.html');
+          return;
+        }
+
+        const { data, error } =
+          await supabase.functions.invoke(
+            'create-paypal-order',
+            {
+              body: {}
+            }
+          );
+
+        if (error) {
+          throw error;
+        }
+
+        if (!data?.approvalUrl) {
+
+          throw new Error(
+            data?.error ||
+            'PayPal could not create your payment.'
+          );
+        }
+
+        window.location.href = data.approvalUrl;
+
+      } catch (error) {
+
+        console.error('PayPal payment error:', error);
+
+        paymentMessage.textContent =
+          error.message ||
+          'Unable to connect to PayPal. Please try again.';
+
+        paymentMessage.style.color = '#b42318';
+
+        payButton.disabled = false;
+        payButton.textContent = paymentButtonText;
+
+      }
+
+    });
+
+
+    // SAVE PROFILE
+
+    profileForm.addEventListener('submit', async (event) => {
+
+      event.preventDefault();
+
+      if (!currentUser) {
+
+        message.textContent =
+          'Please sign in again.';
+
+        message.style.color = '#b42318';
+        return;
+      }
+
+      saveButton.disabled = true;
+      saveButton.textContent = 'Saving...';
+
+      const updates = {
+
+        full_name:
+          document.getElementById('fullName').value.trim(),
+
+        display_name:
+          document.getElementById('displayName').value.trim(),
+
+        phone:
+          document.getElementById('phone').value.trim(),
+
+        gardening_interests:
+          document.getElementById('interests').value
+            .split(',')
+            .map(item => item.trim())
+            .filter(Boolean),
+
+        bio:
+          document.getElementById('bio').value.trim(),
+
+        updated_at:
+          new Date().toISOString()
+
+      };
+
+      try {
+
+        const { error } = await supabase
+          .from('profiles')
+          .update(updates)
+          .eq('id', currentUser.id);
+
+        if (error) {
+          throw error;
+        }
+
+        message.textContent =
+          'Your profile has been saved successfully.';
+
+        message.style.color = '#247a3b';
+
+      } catch (error) {
+
+        console.error('Profile save error:', error);
+
+        message.textContent =
+          'Unable to save your profile. Please try again.';
+
+        message.style.color = '#b42318';
+
+      } finally {
+
+        saveButton.disabled = false;
+        saveButton.textContent = 'Save Profile';
+
+      }
+
+    });
+
+
+    // SIGN OUT
+
+    signOutButton.addEventListener('click', async () => {
+
+      signOutButton.disabled = true;
+      signOutButton.textContent = 'Signing Out...';
+
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+
+        message.textContent =
+          'Unable to sign out. Please try again.';
+
+        message.style.color = '#b42318';
+
+        signOutButton.disabled = false;
+        signOutButton.textContent = 'Sign Out';
+
+        return;
+      }
+
+      window.location.replace('/members/Login.html');
+
+    });
+
+
+    loadProfile();
+
+  </script>
+
+</body>
+</html>
