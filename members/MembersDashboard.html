@@ -485,6 +485,148 @@
     const memberSince = document.getElementById('memberSince');
     const expiryDate = document.getElementById('expiryDate');
     const pageMessage = document.getElementById('pageMessage');
+    const eventsList = document.getElementById('eventsList');
+const eventsMessage = document.getElementById('eventsMessage');
+
+let currentUser = null;
+
+async function loadUpcomingEvents() {
+  eventsMessage.textContent = 'Loading upcoming events...';
+  eventsList.innerHTML = '';
+
+  const { data: events, error } = await supabase
+    .from('club_events')
+    .select('id, title, description, location, starts_at, ends_at')
+    .eq('is_cancelled', false)
+    .gte('starts_at', new Date().toISOString())
+    .order('starts_at', { ascending: true });
+
+  if (error) {
+    console.error('Events loading error:', error);
+    eventsMessage.textContent =
+      'Unable to load events. Please try again later.';
+    return;
+  }
+
+  if (!events || events.length === 0) {
+    eventsMessage.textContent =
+      'There are currently no upcoming member events.';
+    return;
+  }
+
+  const eventIds = events.map(event => event.id);
+
+  const { data: responses, error: rsvpError } = await supabase
+    .from('event_rsvps')
+    .select('event_id, response')
+    .eq('user_id', currentUser.id)
+    .in('event_id', eventIds);
+
+  if (rsvpError) {
+    console.error('RSVP loading error:', rsvpError);
+  }
+
+  const responseMap = new Map(
+    (responses || []).map(item => [item.event_id, item.response])
+  );
+
+  eventsMessage.textContent =
+    `${events.length} upcoming member event${events.length === 1 ? '' : 's'}.`;
+
+  events.forEach(event => {
+    const card = document.createElement('div');
+    card.className = 'event-item';
+
+    const title = document.createElement('h4');
+    title.textContent = event.title;
+    card.appendChild(title);
+
+    const date = document.createElement('p');
+    date.className = 'event-date';
+    date.textContent = new Date(event.starts_at).toLocaleString('en-CA', {
+      dateStyle: 'full',
+      timeStyle: 'short'
+    });
+    card.appendChild(date);
+
+    if (event.location) {
+      const location = document.createElement('p');
+      location.className = 'event-location';
+      location.textContent = 'Location: ' + event.location;
+      card.appendChild(location);
+    }
+
+    if (event.description) {
+      const description = document.createElement('p');
+      description.className = 'event-description';
+      description.textContent = event.description;
+      card.appendChild(description);
+    }
+
+    const label = document.createElement('p');
+    label.className = 'rsvp-label';
+    label.textContent = 'Will you be attending?';
+    card.appendChild(label);
+
+    const buttons = document.createElement('div');
+    buttons.className = 'rsvp-buttons';
+
+    ['yes', 'maybe', 'no'].forEach(choice => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'rsvp-button';
+      button.textContent = {
+        yes: 'Yes',
+        maybe: 'Maybe',
+        no: 'No'
+      }[choice];
+
+      if (responseMap.get(event.id) === choice) {
+        button.classList.add('selected');
+      }
+
+      button.addEventListener('click', async () => {
+        buttons.querySelectorAll('button').forEach(btn => {
+          btn.disabled = true;
+        });
+
+        const { error } = await supabase
+          .from('event_rsvps')
+          .upsert({
+            event_id: event.id,
+            user_id: currentUser.id,
+            response: choice,
+            responded_at: new Date().toISOString()
+          }, {
+            onConflict: 'event_id,user_id'
+          });
+
+        if (error) {
+          console.error('RSVP save error:', error);
+          eventsMessage.textContent =
+            'Unable to save your RSVP. Please try again.';
+        } else {
+          eventsMessage.textContent = 'Your RSVP has been saved!';
+          buttons.querySelectorAll('button').forEach(btn => {
+            btn.classList.toggle(
+              'selected',
+              btn.textContent.toLowerCase() === choice
+            );
+          });
+        }
+
+        buttons.querySelectorAll('button').forEach(btn => {
+          btn.disabled = false;
+        });
+      });
+
+      buttons.appendChild(button);
+    });
+
+    card.appendChild(buttons);
+    eventsList.appendChild(card);
+  });
+}
 
     document.getElementById('currentYear').textContent =
       new Date().getFullYear();
